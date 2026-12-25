@@ -1,0 +1,40 @@
+[
+  {
+    "id": "skorkita",
+    "title": "SkorKita",
+    "client": "SMKN 12 Jakarta",
+    "year": "2026",
+    "category": {
+      "id": "Web App",
+      "en": "Web App"
+    },
+    "metric": {
+      "id": "Live Production",
+      "en": "Live Production"
+    },
+    "summary": {
+      "id": "Sistem pencatatan poin pelanggaran dan prestasi siswa berbasis website",
+      "en": "Sistem pencatatan poin pelanggaran dan prestasi siswa berbasis website"
+    },
+    "problem": {
+      "id": "Sistem pencatatan pelanggaran yang lama tidak transparan karna data hanya dipegang oleh OSIS",
+      "en": "Sistem pencatatan pelanggaran yang lama tidak transparan karna data hanya dipegang oleh OSIS"
+    },
+    "solution": {
+      "id": "Membuat sistem yang mencatat poin pelanggaran dan dapat diakses langsung oleh masing masing siswa, serta prestasi siswa juga langsung dicatat untuk poin plus",
+      "en": "Membuat sistem yang mencatat poin pelanggaran dan dapat diakses langsung oleh masing masing siswa, serta prestasi siswa juga langsung dicatat untuk poin plus"
+    },
+    "impact": {
+      "id": "Pelanggaran siswa jadi lebih transparan dan lebih jelas pencatatannya serta mempermudah dalam membuat laporan",
+      "en": "Pelanggaran siswa jadi lebih transparan dan lebih jelas pencatatannya serta mempermudah dalam membuat laporan"
+    },
+    "stack": [
+      "PHP Native",
+      "Tailwind CSS"
+    ],
+    "liveUrl": "https://skorkita.smkn12jakarta.sch.id/",
+    "githubUrl": "-",
+    "imageUrl": "/uploads/1798213896700-Screenshot__209_.png",
+    "accent": "emerald"
+  }
+]
