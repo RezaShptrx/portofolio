@@ -1,5 +1,44 @@
 [
   {
+    "id": "bentoenv",
+    "title": "BentoEnv",
+    "client": "Open Source",
+    "year": "2026",
+    "category": {
+      "id": "Dekstop App",
+      "en": "Web App"
+    },
+    "metric": {
+      "id": "-",
+      "en": "-"
+    },
+    "summary": {
+      "id": "Desktop Local Environment & Stack Manager + Browser-Based SQL Database Client",
+      "en": "Desktop Local Environment & Stack Manager + Browser-Based SQL Database Client"
+    },
+    "problem": {
+      "id": "install local environment susah dan harus install manual",
+      "en": "install local environment susah dan harus install manual"
+    },
+    "solution": {
+      "id": "software ini membuat sistem install dengan sekali klik",
+      "en": "software ini membuat sistem install dengan sekali klik"
+    },
+    "impact": {
+      "id": "Local environment menjadi mudah diatur dan bisa dijalankan dengan 1 tombol saja",
+      "en": "Local environment menjadi mudah diatur dan bisa dijalankan dengan 1 tombol saja"
+    },
+    "stack": [
+      "Typescript",
+      "Node JS",
+      "Electron"
+    ],
+    "liveUrl": "https://github.com/RezaShptrx/BentoEnv/releases/tag/v0.3.3",
+    "githubUrl": "https://github.com/RezaShptrx/BentoEnv",
+    "imageUrl": "/uploads/1798225019440-Screenshot__211_.png",
+    "accent": "emerald"
+  },
+  {
     "id": "skorkita",
     "title": "SkorKita",
     "client": "SMKN 12 Jakarta",
