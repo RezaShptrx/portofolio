@@ -9,10 +9,9 @@ import {
   Mail,
   MessageCircle,
 } from 'lucide-react';
-import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { portfolioData, type Lang, type ProjectItem } from '../data/portfolio';
-import { GitHubIcon, LinkedInIcon } from './BrandIcons';
+import { GitHubIcon } from './BrandIcons';
 import { ProjectModal } from './ProjectModal';
 import { TechLogo } from './TechLogos';
 
@@ -545,21 +544,6 @@ export function EditorialPortfolio({ lang, projects }: EditorialPortfolioProps) 
             <GitHubIcon className="h-3.5 w-3.5" />
             GitHub
           </a>
-          <a
-            href={profile.linkedinUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-950 dark:hover:text-white"
-          >
-            <LinkedInIcon className="h-3.5 w-3.5" />
-            LinkedIn
-          </a>
-          <Link
-            href="/admin"
-            className="font-mono text-xs font-medium text-slate-600 transition-colors hover:text-[#047857] dark:text-slate-400 dark:hover:text-[#10B981]"
-          >
-            Admin
-          </Link>
         </div>
       </footer>
 
