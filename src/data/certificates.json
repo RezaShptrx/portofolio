@@ -1,0 +1,43 @@
+[
+  {
+    "id": "lks-web-design-2026",
+    "title": "Lomba Kompetensi Siswa (LKS) Web Design",
+    "issuer": "LKS SMK",
+    "year": "2026",
+    "credential": {
+      "id": "Juara Harapan 1",
+      "en": "4th Place (Honorable Mention)"
+    }
+  },
+  {
+    "id": "dicoding-dbs-fullstack-2026",
+    "title": "Coding Camp Powered by DBS Foundation — Full-Stack Web Developer",
+    "issuer": "Dicoding Indonesia & DBS Foundation",
+    "year": "2026",
+    "credential": {
+      "id": "Front-End, Back-End JavaScript, React, & English for Business Communication",
+      "en": "Front-End, Back-End JavaScript, React, & English for Business Communication"
+    },
+    "imageUrl": "/uploads/1798446370507-Screenshot_2026-08-18_133601.png"
+  },
+  {
+    "id": "national-ai-iot-robotic-2026",
+    "title": "National AI IoT Robotic Challenge",
+    "issuer": "Pythaverse",
+    "year": "2026",
+    "credential": {
+      "id": "Sertifikat Peserta",
+      "en": "Participant Certificate"
+    }
+  },
+  {
+    "id": "international-robothon-2025",
+    "title": "International Robothon Competition",
+    "issuer": "Pythaverse",
+    "year": "2025",
+    "credential": {
+      "id": "Sertifikat Peserta",
+      "en": "Participant Certificate"
+    }
+  }
+]

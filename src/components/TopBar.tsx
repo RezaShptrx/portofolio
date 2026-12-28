@@ -33,6 +33,9 @@ export function TopBar({ lang, onToggleLang, theme, onToggleTheme }: TopBarProps
           <a href="#skills" className="transition-colors hover:text-slate-950 dark:hover:text-white">
             {lang === 'id' ? 'Keahlian' : 'Skills'}
           </a>
+          <a href="#certificates" className="transition-colors hover:text-slate-950 dark:hover:text-white">
+            {lang === 'id' ? 'Sertifikat' : 'Certificates'}
+          </a>
           <a href="#contact" className="transition-colors hover:text-slate-950 dark:hover:text-white">
             {lang === 'id' ? 'Kontak' : 'Contact'}
           </a>

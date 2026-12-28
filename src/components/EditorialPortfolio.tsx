@@ -1,8 +1,9 @@
 'use client';
 
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import {
   ArrowUpRight,
+  Award,
   Check,
   Copy,
   Download,
@@ -10,14 +11,21 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { portfolioData, type Lang, type ProjectItem } from '../data/portfolio';
+import {
+  portfolioData,
+  type CertificateItem,
+  type Lang,
+  type ProjectItem,
+} from '../data/portfolio';
 import { GitHubIcon } from './BrandIcons';
+import { CertificateModal } from './CertificateModal';
 import { ProjectModal } from './ProjectModal';
 import { TechLogo } from './TechLogos';
 
 interface EditorialPortfolioProps {
   lang: Lang;
   projects: ProjectItem[];
+  certificates: CertificateItem[];
 }
 
 function MagneticCta({
@@ -217,11 +225,27 @@ function ProjectPreview({ project }: { project: ProjectItem }) {
   );
 }
 
-export function EditorialPortfolio({ lang, projects }: EditorialPortfolioProps) {
+export function EditorialPortfolio({
+  lang,
+  projects,
+  certificates,
+}: EditorialPortfolioProps) {
   const { profile, ui, skills } = portfolioData;
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedCertificate, setSelectedCertificate] = useState<CertificateItem | null>(null);
+  const [hoveredCert, setHoveredCert] = useState<CertificateItem | null>(null);
   const [copied, setCopied] = useState(false);
   const [wibTime, setWibTime] = useState<string>(() => getWibTime());
+
+  const cursorX = useMotionValue(0);
+  const cursorY = useMotionValue(0);
+  const previewX = useSpring(cursorX, { stiffness: 320, damping: 28 });
+  const previewY = useSpring(cursorY, { stiffness: 320, damping: 28 });
+
+  const handleCertMouseMove = (e: React.MouseEvent) => {
+    cursorX.set(e.clientX + 24);
+    cursorY.set(e.clientY - 90);
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setWibTime(getWibTime()), 30_000);
@@ -452,7 +476,138 @@ export function EditorialPortfolio({ lang, projects }: EditorialPortfolioProps) 
         </div>
       </section>
 
-      {/* 4. Contact — Minimalist Giant Email + Magnetic CTA */}
+      {/* 4. Certificates & Awards */}
+      <section
+        id="certificates"
+        className="border-b border-slate-200 py-16 dark:border-zinc-800 sm:py-20"
+      >
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+              {ui.certificatesTitle[lang]}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-400">
+              {ui.certificatesSub[lang]}
+            </p>
+          </div>
+          <span className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">
+            {certificates.length} {lang === 'id' ? 'Sertifikat' : 'Certificates'}
+          </span>
+        </div>
+
+        <div
+          onMouseMove={handleCertMouseMove}
+          onMouseLeave={() => setHoveredCert(null)}
+          className="mt-10 divide-y divide-slate-200 border-t border-b border-slate-200 dark:divide-zinc-800 dark:border-zinc-800"
+        >
+          {certificates.map((cert, idx) => (
+            <motion.div
+              key={cert.id}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.35, delay: idx * 0.04 }}
+              onClick={() => setSelectedCertificate(cert)}
+              onMouseEnter={() => setHoveredCert(cert)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedCertificate(cert);
+                }
+              }}
+              tabIndex={0}
+              role="button"
+              aria-label={`${cert.title} — ${cert.issuer}`}
+              className="group flex cursor-pointer flex-col justify-between gap-4 py-6 transition-colors hover:bg-slate-900/[0.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] dark:hover:bg-white/[0.02] sm:flex-row sm:items-center"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-slate-600 dark:text-slate-400">
+                  <span className="tabular-nums">{cert.year}</span>
+                  <span>/</span>
+                  <span>{cert.issuer}</span>
+                </div>
+                <h3 className="mt-1.5 text-lg font-bold tracking-tight text-slate-950 transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#047857] dark:text-slate-50 dark:group-hover:text-[#10B981] sm:text-xl">
+                  {cert.title}
+                </h3>
+                {cert.credential?.[lang] && (
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[#047857] dark:text-[#10B981]">
+                    <Award className="h-4 w-4 shrink-0" />
+                    {cert.credential[lang]}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                {cert.credentialUrl && (
+                  <a
+                    href={cert.credentialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-[#047857] hover:text-[#047857] dark:border-zinc-700 dark:text-slate-200 dark:hover:border-[#10B981] dark:hover:text-[#10B981]"
+                  >
+                    {ui.viewCredential[lang]}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 text-slate-700 transition-all group-hover:border-[#047857] group-hover:bg-[#047857] group-hover:text-white dark:border-zinc-700 dark:text-slate-300 dark:group-hover:border-[#10B981] dark:group-hover:bg-[#10B981] dark:group-hover:text-[#0B0F0D]">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Floating Foil Credential Preview (Desktop Hover) */}
+        <AnimatePresence>
+          {hoveredCert && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.18 }}
+              style={{ left: previewX, top: previewY }}
+              className="pointer-events-none fixed z-40 hidden w-72 overflow-hidden rounded-2xl border border-emerald-500/35 bg-[#0B0F0D] text-slate-100 shadow-2xl md:block"
+            >
+              {hoveredCert.imageUrl ? (
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                  <img
+                    src={hoveredCert.imageUrl}
+                    alt={hoveredCert.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#0B0F0D]/80 via-transparent to-emerald-400/20" />
+                  <div className="absolute inset-x-0 bottom-0 p-3 font-mono text-[10px] text-emerald-300">
+                    {hoveredCert.issuer} • {hoveredCert.year}
+                  </div>
+                </div>
+              ) : (
+                <div className="relative overflow-hidden bg-gradient-to-br from-[#0B0F0D] via-[#11241C] to-[#0B0F0D] p-5">
+                  <div className="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-emerald-400/20 blur-2xl" />
+                  <div className="flex items-center justify-between font-mono text-[10px] text-emerald-400">
+                    <span>VERIFIED CREDENTIAL</span>
+                    <span>{hoveredCert.year}</span>
+                  </div>
+                  <div className="mt-3 text-sm font-bold leading-snug text-white">
+                    {hoveredCert.title}
+                  </div>
+                  <div className="mt-1.5 font-mono text-[11px] text-slate-400">
+                    {hoveredCert.issuer}
+                  </div>
+                  {hoveredCert.credential?.[lang] && (
+                    <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                      <Award className="h-3.5 w-3.5 shrink-0" />
+                      <span className="line-clamp-1">{hoveredCert.credential[lang]}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* 5. Contact — Minimalist Giant Email + Magnetic CTA */}
       <section id="contact" className="py-20 sm:py-28">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -551,6 +706,11 @@ export function EditorialPortfolio({ lang, projects }: EditorialPortfolioProps) 
         project={selectedProject}
         lang={lang}
         onClose={() => setSelectedProject(null)}
+      />
+      <CertificateModal
+        certificate={selectedCertificate}
+        lang={lang}
+        onClose={() => setSelectedCertificate(null)}
       />
     </main>
   );

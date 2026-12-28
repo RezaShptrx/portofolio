@@ -23,6 +23,16 @@ export interface ProjectItem {
   accent: 'emerald' | 'sky' | 'amber' | 'rose';
 }
 
+export interface CertificateItem {
+  id: string;
+  title: string;
+  issuer: string;
+  year: string;
+  credential?: LocalizedText;
+  credentialUrl?: string;
+  imageUrl?: string;
+}
+
 export interface SkillGroup {
   id: string;
   label: LocalizedText;
@@ -107,6 +117,12 @@ export const portfolioData = {
     localTime: { id: 'Waktu Lokal', en: 'Local Time' },
     yearsExp: { id: 'SMKN 12 Jakarta', en: 'SMKN 12 Jakarta' },
     projectsDelivered: { id: 'Berpengalaman di Proyek Sekolah', en: 'School Digital Projects' },
+    certificatesTitle: { id: 'Sertifikasi & Penghargaan', en: 'Certifications & Awards' },
+    certificatesSub: {
+      id: 'Bukti kompetensi, kompetisi, dan program pelatihan yang telah diselesaikan.',
+      en: 'Verified competitions, technical training programs, and credentials.',
+    },
+    viewCredential: { id: 'Lihat Kredensial', en: 'View Credential' },
   },
 
   process: [

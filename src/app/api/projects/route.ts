@@ -1,38 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { ProjectItem } from '@/data/portfolio';
 import { isAdminAuthenticated } from '@/lib/auth';
-import { isGitHubConfigured, readProjects, writeProjects } from '@/lib/githubStorage';
-
-function sanitizeExternalUrl(raw: string | undefined, fallback: string): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return fallback;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-  } catch {
-    // Invalid URL falls back safely
-  }
-  return fallback;
-}
-
-function sanitizeImageUrl(raw: string | undefined): string | undefined {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return undefined;
-  if (trimmed.startsWith('/uploads/') && !trimmed.includes('..')) {
-    return trimmed;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-  } catch {
-    // Ignore invalid URL
-  }
-  return undefined;
-}
+import { readProjects, writeProjects } from '@/lib/githubStorage';
+import { sanitizeExternalUrl, sanitizeImageUrl } from '@/lib/sanitize';
 
 function normalizeProject(input: Partial<ProjectItem>): ProjectItem | null {
   if (!input.title || !input.client || !input.year) return null;
@@ -83,15 +53,10 @@ function normalizeProject(input: Partial<ProjectItem>): ProjectItem | null {
 export async function GET() {
   try {
     const projects = await readProjects();
-    return NextResponse.json({
-      projects,
-      mode: isGitHubConfigured() ? 'github' : 'local',
-    });
+    return NextResponse.json({ projects });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Gagal membaca proyek.' },
-      { status: 500 }
-    );
+    console.error('[api/projects GET] error:', err);
+    return NextResponse.json({ error: 'Gagal membaca proyek.' }, { status: 500 });
   }
 }
 
@@ -123,10 +88,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ projects: updated, mode, created: normalized });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Gagal menambah proyek.' },
-      { status: 500 }
-    );
+    console.error('[api/projects POST] error:', err);
+    return NextResponse.json({ error: 'Gagal menambah proyek.' }, { status: 500 });
   }
 }
 
@@ -165,10 +128,8 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ projects: updated, mode });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Gagal memperbarui proyek.' },
-      { status: 500 }
-    );
+    console.error('[api/projects PUT] error:', err);
+    return NextResponse.json({ error: 'Gagal memperbarui proyek.' }, { status: 500 });
   }
 }
 
@@ -198,9 +159,7 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ projects: updated, mode });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Gagal menghapus proyek.' },
-      { status: 500 }
-    );
+    console.error('[api/projects DELETE] error:', err);
+    return NextResponse.json({ error: 'Gagal menghapus proyek.' }, { status: 500 });
   }
 }

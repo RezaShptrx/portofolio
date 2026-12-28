@@ -3,9 +3,15 @@
 import { useEffect, useState } from 'react';
 import { EditorialPortfolio } from '@/components/EditorialPortfolio';
 import { TopBar } from '@/components/TopBar';
-import type { Lang, ProjectItem } from '@/data/portfolio';
+import type { CertificateItem, Lang, ProjectItem } from '@/data/portfolio';
 
-export function PortfolioClient({ initialProjects }: { initialProjects: ProjectItem[] }) {
+export function PortfolioClient({
+  initialProjects,
+  initialCertificates,
+}: {
+  initialProjects: ProjectItem[];
+  initialCertificates: CertificateItem[];
+}) {
   const [lang, setLang] = useState<Lang>('id');
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
@@ -26,7 +32,11 @@ export function PortfolioClient({ initialProjects }: { initialProjects: ProjectI
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
       />
-      <EditorialPortfolio lang={lang} projects={initialProjects} />
+      <EditorialPortfolio
+        lang={lang}
+        projects={initialProjects}
+        certificates={initialCertificates}
+      />
     </div>
   );
 }

@@ -1,11 +1,14 @@
 import { PortfolioClient } from '@/components/PortfolioClient';
 import { portfolioData } from '@/data/portfolio';
-import { readProjects } from '@/lib/githubStorage';
+import { readCertificates, readProjects } from '@/lib/githubStorage';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const projects = await readProjects();
+  const [projects, certificates] = await Promise.all([
+    readProjects(),
+    readCertificates(),
+  ]);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://rezashptrx.my.id';
 
   const jsonLd = {
@@ -57,7 +60,7 @@ export default async function HomePage() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <PortfolioClient initialProjects={projects} />
+      <PortfolioClient initialProjects={projects} initialCertificates={certificates} />
     </>
   );
 }

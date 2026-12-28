@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { verifyTotp } from './totp';
 
 export const SESSION_COOKIE_NAME = 'portfolio_admin_session';
 
@@ -23,6 +24,16 @@ export function isUsingDefaultPassword(): boolean {
 
 export function isAuthConfiguredForProd(): boolean {
   return Boolean(getAdminPassword() && getSessionSecret());
+}
+
+export function isTotpEnabled(): boolean {
+  return Boolean(process.env.ADMIN_TOTP_SECRET?.trim());
+}
+
+export function verifyAdminTotp(code: string): boolean {
+  const secret = process.env.ADMIN_TOTP_SECRET?.trim();
+  if (!secret) return true;
+  return verifyTotp(secret, code);
 }
 
 export function verifyAdminPassword(input: string): boolean {
