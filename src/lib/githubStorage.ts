@@ -147,11 +147,11 @@ export async function saveUploadedImage(
       `chore(admin): upload image ${safeName}`,
       existing?.sha
     );
-    return { url: `/uploads/${safeName}`, mode: 'github' };
+    return { url: `/api/uploads/${safeName}`, mode: 'github' };
   }
 
   const absDir = path.join(process.cwd(), 'public', 'uploads');
   await fs.mkdir(absDir, { recursive: true });
   await fs.writeFile(path.join(absDir, safeName), buffer);
-  return { url: `/uploads/${safeName}`, mode: 'local' };
+  return { url: `/api/uploads/${safeName}`, mode: 'local' };
 }

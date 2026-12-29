@@ -15,7 +15,10 @@ export function sanitizeExternalUrl(raw: string | undefined, fallback = ''): str
 export function sanitizeImageUrl(raw: string | undefined): string | undefined {
   const trimmed = (raw || '').trim();
   if (!trimmed) return undefined;
-  if (trimmed.startsWith('/uploads/') && !trimmed.includes('..')) {
+  if (
+    (trimmed.startsWith('/uploads/') || trimmed.startsWith('/api/uploads/')) &&
+    !trimmed.includes('..')
+  ) {
     return trimmed;
   }
   try {
