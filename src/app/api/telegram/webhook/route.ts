@@ -253,23 +253,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    if (!rawText) {
+    const hasPhoto = Boolean(msg.photo && msg.photo.length > 0);
+    if (!rawText && !hasPhoto) {
       await sendTelegramMessage(
         chatId,
-        'Sertakan keterangan teks/caption saat mengirim foto agar AI tahu detail proyek atau sertifikatnya.'
+        'Kirim foto sertifikat/proyek atau ketik deskripsi proyek untuk ditambahkan ke portofolio.'
       );
       return NextResponse.json({ ok: true });
     }
 
-    let uploadedImageUrl: string | undefined;
+    let photoResult: { url: string; dataUrl: string } | undefined;
     if (msg.photo && msg.photo.length > 0) {
       const largest = msg.photo[msg.photo.length - 1];
-      uploadedImageUrl = await downloadAndSaveTelegramPhoto(largest.file_id);
+      photoResult = await downloadAndSaveTelegramPhoto(largest.file_id);
     }
 
-    const extracted = await extractPortfolioEntry(rawText, Boolean(uploadedImageUrl));
-    if (uploadedImageUrl) {
-      extracted.item.imageUrl = uploadedImageUrl;
+    const extracted = await extractPortfolioEntry(rawText, photoResult?.dataUrl);
+    if (photoResult?.url) {
+      extracted.item.imageUrl = photoResult.url;
     }
 
     const draftId = savePendingDraft(extracted, chatId);

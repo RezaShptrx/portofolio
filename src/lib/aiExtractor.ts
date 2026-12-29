@@ -16,7 +16,7 @@ function slugify(text: string, prefix: string): string {
 
 export async function extractPortfolioEntry(
   userText: string,
-  hasImage: boolean
+  imageDataUrl?: string
 ): Promise<ExtractedEntry> {
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) {
@@ -24,7 +24,7 @@ export async function extractPortfolioEntry(
   }
 
   const baseUrl = (process.env.AI_BASE_URL || 'https://ai.sumopod.com/v1').replace(/\/+$/, '');
-  const model = process.env.AI_MODEL || 'deepseek-chat';
+  const model = process.env.AI_MODEL || 'gpt-4o-mini';
   const currentYear = String(new Date().getFullYear());
 
   const systemPrompt = `Kamu adalah asisten portofolio untuk Reza Aditya Shaputra (siswa RPL SMKN 12 Jakarta, Fullstack Web Developer & UI/UX Designer).
@@ -66,8 +66,25 @@ Jika proyek:
 }
 
 Jangan mengarang metrik angka komersial palsu jika tidak disebutkan user; gunakan deskripsi jujur.${
-    hasImage ? ' User juga melampirkan gambar/foto.' : ''
+    imageDataUrl
+      ? ' User melampirkan gambar/foto; baca seluruh teks dan detail visual di dalam gambar tersebut dengan teliti.'
+      : ''
   }`;
+
+  const userContent = imageDataUrl
+    ? [
+        {
+          type: 'text',
+          text:
+            userText ||
+            'Baca gambar ini dan ekstrak menjadi data sertifikat atau proyek portofolio yang akurat.',
+        },
+        {
+          type: 'image_url',
+          image_url: { url: imageDataUrl },
+        },
+      ]
+    : userText;
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -80,7 +97,7 @@ Jangan mengarang metrik angka komersial palsu jika tidak disebutkan user; gunaka
       temperature: 0.2,
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: userText },
+        { role: 'user', content: userContent },
       ],
     }),
   });

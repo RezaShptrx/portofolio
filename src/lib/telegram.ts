@@ -96,7 +96,9 @@ export async function answerCallbackQuery(
   });
 }
 
-export async function downloadAndSaveTelegramPhoto(fileId: string): Promise<string | undefined> {
+export async function downloadAndSaveTelegramPhoto(
+  fileId: string
+): Promise<{ url: string; dataUrl: string } | undefined> {
   const token = getBotToken();
   const fileRes = await fetch(
     `https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(fileId)}`
@@ -121,6 +123,8 @@ export async function downloadAndSaveTelegramPhoto(fileId: string): Promise<stri
     throw new Error('Format foto tidak valid (harus PNG, JPG, WEBP, atau GIF).');
   }
 
+  const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+  const dataUrl = `data:${mime};base64,${buffer.toString('base64')}`;
   const { url } = await saveUploadedImage(`telegram-${Date.now()}.${ext}`, buffer, ext);
-  return url;
+  return { url, dataUrl };
 }
