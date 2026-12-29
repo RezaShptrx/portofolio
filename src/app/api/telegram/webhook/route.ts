@@ -2,6 +2,10 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { extractPortfolioEntry } from '@/lib/aiExtractor';
 import {
+  extractGitHubRepoSlug,
+  fetchGitHubRepoContext,
+} from '@/lib/githubRepoReader';
+import {
   readCertificates,
   readProjects,
   writeCertificates,
@@ -268,7 +272,16 @@ export async function POST(request: Request) {
       photoResult = await downloadAndSaveTelegramPhoto(largest.file_id);
     }
 
-    const extracted = await extractPortfolioEntry(rawText, photoResult?.dataUrl);
+    let enrichedText = rawText;
+    const ghSlug = rawText ? extractGitHubRepoSlug(rawText) : null;
+    if (ghSlug) {
+      const repoContext = await fetchGitHubRepoContext(ghSlug.owner, ghSlug.repo);
+      if (repoContext) {
+        enrichedText = `${rawText}\n\n[DATA REPOSITORY GITHUB]\n${repoContext}`;
+      }
+    }
+
+    const extracted = await extractPortfolioEntry(enrichedText, photoResult?.dataUrl);
     if (photoResult?.url) {
       extracted.item.imageUrl = photoResult.url;
     }
