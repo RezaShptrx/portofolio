@@ -6,6 +6,7 @@ import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { extractPortfolioEntry } from '@/lib/aiExtractor';
 import { isTotpEnabled, verifyAdminTotp } from '@/lib/auth';
+import { createEnvEditorToken } from '@/lib/envEditorToken';
 import {
   extractGitHubRepoSlug,
   fetchGitHubRepoContext,
@@ -203,7 +204,7 @@ export async function POST(request: Request) {
           '/hapus <id> — hapus proyek/sertifikat berdasarkan ID',
           '/update — tarik kode terbaru dari GitHub, build, & restart VPS',
           '/env — lihat key .env.local (disensor)',
-          '/env <kode_2fa> KEY=VALUE — ubah/tambah isi .env.local (wajib 2FA)',
+          '/env <kode_2fa> — buka Nano Editor .env.local di Telegram',
           '/status — cek RAM, disk, uptime VPS, & PM2',
           '/logs — cek 15 baris terakhir log aplikasi',
         ].join('\n')
@@ -425,8 +426,8 @@ export async function POST(request: Request) {
             '🔐 Isi .env.local saat ini:',
             ...(parsedEntries.length > 0 ? parsedEntries : ['(Belum ada variabel)']),
             '',
-            'Cara ubah (wajib 2FA):',
-            '/env <kode_6_digit> NAMA_KEY=nilai_baru',
+            'Buka Nano Editor (wajib 2FA):',
+            '/env <kode_6_digit>',
           ].join('\n')
         );
         return NextResponse.json({ ok: true });
@@ -440,11 +441,42 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true });
       }
 
+      // Case 1: /env <6-digit-TOTP> -> open Nano-style WebApp Editor
+      if (/^\d{6}$/.test(arg)) {
+        if (!verifyAdminTotp(arg)) {
+          await sendTelegramMessage(chatId, '❌ Kode 2FA Google Authenticator salah.');
+          return NextResponse.json({ ok: true });
+        }
+
+        const token = createEnvEditorToken();
+        if (!token) {
+          await sendTelegramMessage(
+            chatId,
+            '❌ SESSION_SECRET belum diatur dengan benar di .env.local.'
+          );
+          return NextResponse.json({ ok: true });
+        }
+
+        const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rezashptrx.my.id').replace(
+          /\/+$/,
+          ''
+        );
+        const editorUrl = `${siteUrl}/tg-env?token=${encodeURIComponent(token)}`;
+
+        await sendTelegramMessage(
+          chatId,
+          '✅ 2FA terverifikasi. Klik tombol di bawah untuk membuka Nano Editor (.env.local). Link berlaku 10 menit.',
+          [[{ text: '📝 Buka Nano Editor (.env.local)', web_app: { url: editorUrl } }]]
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      // Case 2: /env <6-digit-TOTP> KEY=VALUE (quick inline edit fallback)
       const match = arg.match(/^(\d{6})\s+([A-Z][A-Z0-9_]{1,63})=(.*)$/);
       if (!match) {
         await sendTelegramMessage(
           chatId,
-          'Format salah. Gunakan:\n/env <kode_6_digit> NAMA_KEY=nilai_baru'
+          'Format salah. Gunakan:\n/env <kode_6_digit> (buka editor)\natau /env <kode_6_digit> KEY=VALUE'
         );
         return NextResponse.json({ ok: true });
       }

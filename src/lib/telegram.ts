@@ -62,10 +62,14 @@ async function telegramCall(method: string, payload: Record<string, unknown>): P
   }
 }
 
+export type TelegramInlineButton =
+  | { text: string; callback_data: string }
+  | { text: string; web_app: { url: string } };
+
 export async function sendTelegramMessage(
   chatId: number,
   text: string,
-  inlineKeyboard?: Array<Array<{ text: string; callback_data: string }>>
+  inlineKeyboard?: Array<Array<TelegramInlineButton>>
 ): Promise<void> {
   await telegramCall('sendMessage', {
     chat_id: chatId,
