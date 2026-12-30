@@ -1,6 +1,11 @@
+import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { extractPortfolioEntry } from '@/lib/aiExtractor';
+import { isTotpEnabled, verifyAdminTotp } from '@/lib/auth';
 import {
   extractGitHubRepoSlug,
   fetchGitHubRepoContext,
@@ -196,6 +201,11 @@ export async function POST(request: Request) {
           'Perintah:',
           '/list — lihat semua proyek & sertifikat',
           '/hapus <id> — hapus proyek/sertifikat berdasarkan ID',
+          '/update — tarik kode terbaru dari GitHub, build, & restart VPS',
+          '/env — lihat key .env.local (disensor)',
+          '/env <kode_2fa> KEY=VALUE — ubah/tambah isi .env.local (wajib 2FA)',
+          '/status — cek RAM, disk, uptime VPS, & PM2',
+          '/logs — cek 15 baris terakhir log aplikasi',
         ].join('\n')
       );
       return NextResponse.json({ ok: true });
@@ -254,6 +264,237 @@ export async function POST(request: Request) {
       }
 
       await sendTelegramMessage(chatId, `ID "${targetId}" tidak ditemukan. Cek pakai /list.`);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (rawText === '/update') {
+      if (process.env.ENABLE_SELF_UPDATE !== 'true') {
+        await sendTelegramMessage(
+          chatId,
+          'Fitur /update belum diaktifkan. Tambahkan ENABLE_SELF_UPDATE=true di .env.local VPS.'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const lockFile = path.join(process.cwd(), '.update.lock');
+      if (fs.existsSync(lockFile)) {
+        const lockAge = Date.now() - fs.statSync(lockFile).mtimeMs;
+        if (lockAge < 5 * 60 * 1000) {
+          await sendTelegramMessage(chatId, '⏳ Proses update masih berjalan, tunggu sebentar...');
+          return NextResponse.json({ ok: true });
+        }
+      }
+
+      await sendTelegramMessage(
+        chatId,
+        '⏳ Memulai update web (git pull → npm ci → build → pm2 restart)...'
+      );
+
+      const scriptPath = path.join(/*turbopackIgnore: true*/ process.cwd(), 'scripts', 'self-update.mjs');
+      const child = spawn(process.execPath, [scriptPath, String(chatId)], {
+        cwd: process.cwd(),
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (rawText === '/status') {
+      if (process.env.ENABLE_SELF_UPDATE !== 'true') {
+        await sendTelegramMessage(
+          chatId,
+          'Fitur /status hanya aktif di VPS (ENABLE_SELF_UPDATE=true).'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const [projects, certificates] = await Promise.all([
+        readProjects(),
+        readCertificates(),
+      ]);
+
+      const totalMemMb = Math.round(os.totalmem() / 1024 / 1024);
+      const freeMemMb = Math.round(os.freemem() / 1024 / 1024);
+      const usedMemMb = totalMemMb - freeMemMb;
+      const uptimeHours = (os.uptime() / 3600).toFixed(1);
+      const load = os.loadavg().map((n) => n.toFixed(2)).join(', ');
+
+      let diskLine = '-';
+      try {
+        const dfOut = execFileSync('df', ['-h', '/'], { encoding: 'utf8' });
+        const rows = dfOut.trim().split('\n');
+        if (rows[1]) {
+          const cols = rows[1].trim().split(/\s+/);
+          diskLine = `${cols[2]} / ${cols[1]} (${cols[4]})`;
+        }
+      } catch {
+        // Ignore on non-POSIX
+      }
+
+      let pm2Line = 'Tidak terbaca';
+      try {
+        const jlist = execFileSync('pm2', ['jlist'], { encoding: 'utf8' });
+        const procs = JSON.parse(jlist) as Array<{
+          name?: string;
+          pm2_env?: { status?: string; restart_time?: number };
+          monit?: { memory?: number; cpu?: number };
+        }>;
+        const app = procs.find((p) => p.name === 'portofolio');
+        if (app) {
+          const memMb = Math.round((app.monit?.memory || 0) / 1024 / 1024);
+          pm2Line = `${app.pm2_env?.status || 'unknown'} | RAM ${memMb}MB | Restart ${app.pm2_env?.restart_time ?? 0}x`;
+        }
+      } catch {
+        // Ignore if pm2 unavailable
+      }
+
+      await sendTelegramMessage(
+        chatId,
+        [
+          '📊 STATUS VPS & PORTOFOLIO',
+          `RAM VPS: ${usedMemMb}MB / ${totalMemMb}MB`,
+          `Disk (/): ${diskLine}`,
+          `Load Avg: ${load}`,
+          `Uptime: ${uptimeHours} jam`,
+          `PM2 (portofolio): ${pm2Line}`,
+          `Konten: ${projects.length} Proyek • ${certificates.length} Sertifikat`,
+        ].join('\n')
+      );
+      return NextResponse.json({ ok: true });
+    }
+
+    if (rawText === '/logs') {
+      if (process.env.ENABLE_SELF_UPDATE !== 'true') {
+        await sendTelegramMessage(
+          chatId,
+          'Fitur /logs hanya aktif di VPS (ENABLE_SELF_UPDATE=true).'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      try {
+        const out = execFileSync('pm2', ['logs', 'portofolio', '--lines', '15', '--nostream'], {
+          encoding: 'utf8',
+          timeout: 5000,
+        });
+        const trimmed = out.trim().slice(-3500) || '(Log kosong)';
+        await sendTelegramMessage(chatId, `📜 PM2 LOGS (15 baris terakhir):\n\n${trimmed}`);
+      } catch (err) {
+        const msgText = err instanceof Error ? err.message : String(err);
+        await sendTelegramMessage(chatId, `❌ Gagal membaca log:\n${msgText.slice(0, 400)}`);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (rawText === '/env' || rawText.startsWith('/env ')) {
+      if (process.env.ENABLE_SELF_UPDATE !== 'true') {
+        await sendTelegramMessage(
+          chatId,
+          'Fitur /env belum diaktifkan. Tambahkan ENABLE_SELF_UPDATE=true di .env.local VPS.'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const envPath = path.join(/*turbopackIgnore: true*/ process.cwd(), '.env.local');
+      const arg = rawText.replace(/^\/env\s*/, '').trim();
+
+      if (!arg) {
+        let existingLines: string[] = [];
+        try {
+          existingLines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+        } catch {
+          // .env.local may not exist yet
+        }
+
+        const parsedEntries = existingLines
+          .map((l) => l.trim())
+          .filter((l) => l && !l.startsWith('#') && l.includes('='))
+          .map((l) => {
+            const idx = l.indexOf('=');
+            const k = l.slice(0, idx).trim();
+            const v = l.slice(idx + 1).trim();
+            const masked = !v ? '(kosong)' : v.length <= 4 ? '****' : `****${v.slice(-4)}`;
+            return `• ${k}: ${masked}`;
+          });
+
+        await sendTelegramMessage(
+          chatId,
+          [
+            '🔐 Isi .env.local saat ini:',
+            ...(parsedEntries.length > 0 ? parsedEntries : ['(Belum ada variabel)']),
+            '',
+            'Cara ubah (wajib 2FA):',
+            '/env <kode_6_digit> NAMA_KEY=nilai_baru',
+          ].join('\n')
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      if (!isTotpEnabled()) {
+        await sendTelegramMessage(
+          chatId,
+          '❌ Edit .env.local via Telegram mewajibkan 2FA. Set ADMIN_TOTP_SECRET dulu di VPS agar aman.'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const match = arg.match(/^(\d{6})\s+([A-Z][A-Z0-9_]{1,63})=(.*)$/);
+      if (!match) {
+        await sendTelegramMessage(
+          chatId,
+          'Format salah. Gunakan:\n/env <kode_6_digit> NAMA_KEY=nilai_baru'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const [, totpCode, key, rawVal] = match;
+      if (!verifyAdminTotp(totpCode)) {
+        await sendTelegramMessage(chatId, '❌ Kode 2FA Google Authenticator salah.');
+        return NextResponse.json({ ok: true });
+      }
+
+      const value = rawVal.trim();
+      if (/[\r\n]/.test(value)) {
+        await sendTelegramMessage(chatId, 'Nilai env tidak boleh mengandung baris baru.');
+        return NextResponse.json({ ok: true });
+      }
+
+      let content = '';
+      try {
+        content = fs.readFileSync(envPath, 'utf8');
+      } catch {
+        content = '';
+      }
+
+      const lines = content ? content.split(/\r?\n/) : [];
+      const newLine = `${key}=${value}`;
+      const idx = lines.findIndex((l) => l.startsWith(`${key}=`));
+      if (idx >= 0) {
+        lines[idx] = newLine;
+      } else {
+        lines.push(newLine);
+      }
+
+      fs.writeFileSync(
+        envPath,
+        lines.filter((l, i) => i < lines.length - 1 || l !== '').join('\n') + '\n',
+        'utf8'
+      );
+
+      await sendTelegramMessage(
+        chatId,
+        `✅ ${key} diperbarui di .env.local. Me-restart PM2 agar langsung aktif...`
+      );
+
+      const child = spawn('pm2', ['restart', 'portofolio'], {
+        cwd: process.cwd(),
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+
       return NextResponse.json({ ok: true });
     }
 
