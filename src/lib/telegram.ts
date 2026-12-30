@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns';
 import type { ExtractedEntry } from './aiExtractor';
 import { saveUploadedImage } from './githubStorage';
 import { detectImageExtFromMagicBytes, MAX_IMAGE_BYTES } from './imageValidation';
+
+dns.setDefaultResultOrder('ipv4first');
 
 export interface PendingDraft {
   entry: ExtractedEntry;

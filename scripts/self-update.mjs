@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+
+dns.setDefaultResultOrder('ipv4first');
 
 const chatId = process.argv[2];
 const token = process.env.TELEGRAM_BOT_TOKEN;
